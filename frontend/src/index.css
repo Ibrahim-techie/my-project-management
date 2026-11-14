@@ -274,3 +274,158 @@
   font-weight: 500;
   color: var(--muted-foreground);
 }
+
+/*
+ * The CAMP loader: components/camp-loader.jsx, and the boot splash in
+ * index.html, which uses the same classes.
+ *
+ * One 3 s loop. The C draws, the three columns rise one after another, the
+ * check draws, the mark holds, then the artwork fades out and the loop
+ * starts again.
+ *
+ * - Every part runs on the same 3 s timeline, with its own moment written
+ *   into its keyframes rather than an animation-delay, so the parts can
+ *   never drift apart. Each one jumps back to its start only while the
+ *   whole artwork is faded out, which makes the loop seamless.
+ * - --camp-loader-phase (a negative delay) shifts all parts at once. The page
+ *   loader uses it to continue the boot splash's loop instead of restarting.
+ * - Only stroke-dashoffset, opacity and transform change, so nothing triggers
+ *   layout.
+ * - A part's resting style is its last frame: with animations off (reduced
+ *   motion) the complete mark shows, never an empty tile.
+ */
+@layer components {
+  .camp-loader__art,
+  .camp-loader__c,
+  .camp-loader__col,
+  .camp-loader__check {
+    animation-duration: 3s;
+    animation-iteration-count: infinite;
+    animation-delay: var(--camp-loader-phase, 0ms);
+  }
+  .camp-loader__art {
+    animation-name: camp-loader-art;
+  }
+  .camp-loader__c {
+    animation-name: camp-loader-c;
+  }
+  .camp-loader__col--1 {
+    animation-name: camp-loader-col-1;
+  }
+  .camp-loader__col--2 {
+    animation-name: camp-loader-col-2;
+  }
+  .camp-loader__col--3 {
+    animation-name: camp-loader-col-3;
+  }
+  .camp-loader__check {
+    animation-name: camp-loader-check;
+  }
+  .camp-loader__text {
+    animation: camp-loader-text-in 0.4s var(--ease-out) 0.2s both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .camp-loader__art,
+    .camp-loader__c,
+    .camp-loader__col,
+    .camp-loader__check,
+    .camp-loader__text {
+      animation: none;
+    }
+  }
+}
+
+/* The artwork fades out together at the end, so the reset happens unseen */
+@keyframes camp-loader-art {
+  0%,
+  84% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  92%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/*
+ * The strokes have pathLength="100": a dash of 100 covers the whole path, and
+ * the gap of 120 is longer than the path, so no round cap shows before the
+ * draw begins.
+ */
+@keyframes camp-loader-c {
+  0%,
+  5% {
+    stroke-dasharray: 100 120;
+    stroke-dashoffset: 100;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  35%,
+  100% {
+    stroke-dasharray: 100 120;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Each column rises 8 units with a slight overshoot, 150 ms after the one before */
+@keyframes camp-loader-col-1 {
+  0%,
+  20% {
+    opacity: 0;
+    transform: translateY(8px);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  35%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes camp-loader-col-2 {
+  0%,
+  25% {
+    opacity: 0;
+    transform: translateY(8px);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  40%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes camp-loader-col-3 {
+  0%,
+  30% {
+    opacity: 0;
+    transform: translateY(8px);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  45%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* The check draws once the last column has settled */
+@keyframes camp-loader-check {
+  0%,
+  45% {
+    stroke-dasharray: 100 120;
+    stroke-dashoffset: 100;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  60%,
+  100% {
+    stroke-dasharray: 100 120;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes camp-loader-text-in {
+  from {
+    opacity: 0;
+  }
+}

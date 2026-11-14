@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { api, unwrap } from "./api";
-import { Spinner } from "@/components/ui/spinner";
+import { CampLoader } from "@/components/camp-loader";
 
 const AuthContext = createContext(null);
 
@@ -74,12 +74,8 @@ export const oauthStartUrl = (provider, returnTo = "/") =>
 export function RequireAuth({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading)
-    return (
-      <div className="grid min-h-dvh place-items-center">
-        <Spinner label="Loading your workspace" className="[&_svg]:size-6" />
-      </div>
-    );
+  // The app's first wait: it takes over from the boot splash in index.html
+  if (loading) return <CampLoader variant="page" text="Loading your workspace" />;
   if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
   return children;
 }

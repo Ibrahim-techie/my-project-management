@@ -2,7 +2,7 @@
 
 > **Purpose of this document:** a complete, self-contained description of the existing CAMP codebase (architecture, data model, every API endpoint, real-time events, emails, frontend structure, conventions and known gaps) so an AI assistant or a new developer can understand the system and propose new features or improvements that fit it.
 >
-> - **Last updated:** 2026-11-14. **Code baseline:** commit `e5651ff` (`feat(register): live username availability on sign-up`), the latest commit that changes code under `src/` or `frontend/`.
+> - **Last updated:** 2026-11-14. **Code baseline:** commit `e5651ff` (`feat(register): live username availability on sign-up`), the latest commit that changes code under `src/` or `frontend/`, **plus uncommitted working-tree changes**: the CAMP loader (§12.6).
 > - Source of truth: everything here was read from the code. The repo also has an older `PRD.md` (gitignored) whose route names are **outdated** (`/projects`, `/tasks`, `/t/:taskId`). Use the routes in this document.
 > - Language: JavaScript (ES modules) end to end. No TypeScript.
 > - **Living document:** update the relevant section (not a new appendix) after every meaningful change: features or modules, endpoints or responses, models, indexes or relationships, auth, authorization or security, architecture decisions, env vars or deployment, important fixes and known limitations, and testing. Remove obsolete statements, verify against the code and the git diff, and bump the date and commit above. Only reference commits that already exist: name the commit that contains the documented code, never a hash that hasn't been created yet. This file is tracked in git.
@@ -12,6 +12,7 @@
 > - 2026-11-14: last-admin protection and the per-project member lock, as committed in `896d52c` (§6.8, §7.5, §8.2); testing rules and verification log (new §18); the `.env.local` testing config (§13). The temporary test runner was deleted after verification.
 > - 2026-11-14: live username availability on sign-up: `GET /auth/check-username` with suggestions and a rate limit, field-specific registration 409s including the E11000 race (§7.6, §8.1, §12.4, §16, §18). Committed as `f16a22b` to `e5651ff`.
 > - 2026-11-14: the auth pages' hero artwork is now `camp-hero.svg` (`d25698d`), and `*.pid` lock files are ignored (`1a8d425`).
+> - 2026-11-14: the CAMP loader: the animated `CampLoader` component, a boot splash in `index.html`, and use in `RequireAuth` and `VerifyEmail` (§12.6, §18.3). Uncommitted, on top of `e5651ff`.
 
 ---
 
@@ -183,7 +184,7 @@ Monorepo-style: the Express API lives at the root, the React app in `frontend/`.
     ├── components.json             # shadcn config (new-york, JSX, lucide, @chaiui registry)
     ├── jsconfig.json               # "@/*" path alias
     ├── eslint.config.js
-    ├── index.html                  # favicons, inline theme bootstrap script (localStorage "camp-theme")
+    ├── index.html                  # favicons, inline theme bootstrap script (localStorage "camp-theme"), boot splash (static CAMP loader, §12.6)
     ├── public/brand/               # logos (svg), favicons, apple-touch-icon, camp-hero.svg (auth pages' hero; auth-hero.webp is no longer used)
     └── src/
         ├── main.jsx                # provider tree (Theme → Toast → Tooltip → Router → Auth → Socket → ErrorBoundary → App)
@@ -191,7 +192,7 @@ Monorepo-style: the Express API lives at the root, the React app in `frontend/`.
         ├── api.js                  # axios instance, 401 → refresh → retry interceptor, unwrap(), errMsg(), ROLES, STATUSES
         ├── auth.jsx                # AuthProvider/useAuth, RequireAuth, useOAuthProviders, oauthStartUrl
         ├── socket.jsx              # SocketProvider/useSocket, useProjectEvents(projectId, handlers)
-        ├── index.css               # Tailwind v4 @theme tokens, light/dark CSS variables, utilities (surface-card, section-label…)
+        ├── index.css               # Tailwind v4 @theme tokens, light/dark CSS variables, utilities (surface-card, section-label…), the CAMP loader animation
         ├── lib/
         │   ├── format.js           # labels, displayName, initials, dates (UTC day handling), dueInfo, taskHref, assignee helpers
         │   ├── use-tasks.js        # useMyTasks / useAllTasks: fan out one request per project
@@ -213,6 +214,7 @@ Monorepo-style: the Express API lives at the root, the React app in `frontend/`.
             ├── TaskPanel.jsx       # right drawer: TaskDetails, Subtasks, TaskForm (create/edit + uploads)
             ├── Notes.jsx, Members.jsx
             ├── pending-invites.jsx # invites list on the dashboard
+            ├── camp-loader.jsx     # CampLoader: the animated CAMP mark for app-level waits (§12.6)
             ├── project-jump.jsx    # top-bar project search (Cmd/Ctrl+K)
             ├── user-picker.jsx     # username autocomplete for invites (/users/search)
             ├── username-field.jsx  # sign-up username input: live availability status + suggestions
@@ -913,7 +915,7 @@ StrictMode
 | `/account` | Account (change password only) | same |
 | `*` | Notfound | public |
 
-`RequireAuth` shows a spinner while loading and redirects to `/login` with `state.from` when signed out.
+`RequireAuth` shows the full-page CAMP loader while loading (§12.6) and redirects to `/login` with `state.from` when signed out.
 
 ### 12.3 Data layer
 
@@ -950,6 +952,65 @@ StrictMode
 - Shared utility classes: `surface-card`, `section-label`. Fonts: Geist (sans) and JetBrains Mono (mono, used for counts and handles). One easing curve, `cubic-bezier(0.22, 1, 0.36, 1)`, everywhere; `useReducedMotion` is respected.
 - Accessibility patterns already in place: aria labels on icon buttons, `aria-current`, `role="alertdialog"` for the inline task delete confirm, keyboard shortcuts (`Cmd/Ctrl+K` for project jump, `/` to focus a search field, `N` for a new task on the board or a new project on Projects, all through `useHotkey`), and touch alternatives to drag-and-drop.
 - Responsive: the sidebar becomes a drawer below `md`; board columns become a horizontal snap-scroller below `lg` with a column switcher.
+
+### 12.6 Loading states and the CAMP loader
+
+**Which indicator goes where.**
+
+| Wait | Indicator |
+| --- | --- |
+| App-level and full-page waits: the boot of the app, the initial auth check | `CampLoader variant="page"`, preceded by the boot splash in `index.html` |
+| A whole card or page section waiting on one thing, such as `VerifyEmail` | `CampLoader`, inline |
+| Content with a known shape: board columns, task panel, project header, dashboard, My tasks, calendar, notes, the projects grid, the invite card | `Skeleton` blocks, kept on purpose because they hold the layout |
+| Small inline waits: the user-picker search, the username availability icon | `Spinner` / `LoaderCircle` |
+| Buttons | busy labels (`SubmitButton busyLabel`, `ConfirmDialog busyLabel`) |
+
+**`CampLoader`** (`components/camp-loader.jsx`), props:
+
+- `variant`: `"inline"` (default; an `inline-flex` column) or `"page"` (`grid min-h-dvh place-items-center`).
+- `size`: `"sm"` (32 px), `"md"` (48 px, the default), `"lg"` (64 px), `"xl"` (96 px), or a number of pixels. The page variant defaults to 64 px, and 80 px from `sm` up. The SVG also carries `width`/`height` attributes, so its box exists before CSS loads.
+- `text`: an optional visible caption, which is also the accessible text. In the page variant it is positioned absolutely below the mark, so the mark stays exactly centred with or without it. It fades in after 0.2 s.
+- `label` (default `"Loading"`): a screen-reader-only name, used when there's no `text`.
+- `className`: merged onto the status element.
+
+**Markup.**
+- The wrapper has `role="status"`, a polite live region. Nothing inside it changes while it runs, so it is announced at most once.
+- The SVG is decorative: `aria-hidden="true"` and `focusable="false"`.
+- Each instance takes its gradient id from `useId()`, so loaders on the same page never collide. The boot splash uses `camp-boot-loader-c`.
+- There are no effects and no timers. The only state is a value read once on the first render (the hand-off phase below).
+
+**Animation** (`index.css`: component classes in `@layer components`, `@keyframes camp-loader-*`).
+
+- **Design:** geometry and colours come from the reference design (`viewBox 0 0 200 200`):
+  - a navy tile `#0A162B`;
+  - a 14-unit C stroked with a white → `#BAE6FD` → `#0EA5E9` → `#2563EB` gradient;
+  - columns `#3B82F6`, `#F59E0B` and `#10B981` with white task bars, and a white check in the third column.
+- **Timeline:** one 3 s infinite loop shared by every part.
+  - The C draws at 5–35 %.
+  - The columns rise at 20–35, 25–40 and 30–45 %: 8 units each, 150 ms apart, with a slight overshoot.
+  - The check draws at 45–60 %, and the mark holds until 84 %.
+  - The artwork fades out at 84–92 % (ease-in-out), then the tile stays empty for about 0.4 s before the next C begins.
+- **Why it can't drift or flicker:** each part's moment is written into its own keyframes instead of an `animation-delay`, so the parts can never drift apart. They jump back to their start only while the whole artwork is at opacity 0, so the loop is seamless.
+- **Performance:**
+  - Only `stroke-dashoffset`, `opacity` and `transform` change, so nothing triggers layout.
+  - Inside an SVG these are repaints of a small surface. `will-change` isn't used, because it doesn't give SVG children their own layers.
+  - No JavaScript, timers or React state run while the loader animates.
+- **The draw technique:** the C and the check have `pathLength="100"` as an SVG attribute, with `stroke-dasharray: 100 120`. The gap is longer than the path, so no round-cap dot shows before a draw starts.
+  - The reference wrote `pathLength` in CSS, where it has no effect. Its C would have drawn with a gap through the middle, and its check would have snapped in. This is fixed here.
+  - Each draw uses a single eased tween; the reference's extra opacity keyframe, which split the C's easing in two, is gone.
+- **Reduced motion:** the resting styles are the final frame. With `prefers-reduced-motion: reduce` every loader animation is `none`, and the complete static mark shows, caption included.
+
+**Boot splash and hand-off.**
+- `index.html` holds the page variant's markup inside `#root`, with inline centring for the moment before CSS arrives in development. In production the stylesheet is in `<head>`, so the splash is styled and animating from the first paint while the JavaScript bundle loads.
+- React's first render clears `#root`.
+- A page-variant loader rendered at that moment (`RequireAuth`, on protected routes) reads the splash's animation `currentTime`. It sets `--camp-loader-phase` to a matching negative delay, so it continues from the same frame and the swap is invisible.
+- Every other loader starts its loop fresh. On public routes the page simply replaces the splash.
+- The splash is a static copy of the component's markup: change the two together (§16).
+
+**Where it's used.**
+- `RequireAuth` (`auth.jsx`): `<CampLoader variant="page" text="Loading your workspace" />`.
+- The `VerifyEmail` loading state: `<CampLoader size="md" label="Verifying your email" />`. The page title already says it, so the label is for screen readers only.
+- Everything else in the table above was kept on purpose.
 
 ---
 
@@ -1036,6 +1097,7 @@ npm run lint --prefix frontend
 - Display helpers in `lib/format.js` (`displayName`, `dueInfo`, `daysUntilDue`, `dueDateValue`, `relativeTime`, `taskHref`, `assigneeOf`). Always use these for dates and names.
 - Timing-sensitive request logic (debounce, abort, stale responses) lives in framework-free modules with explicit `.js` imports, such as `lib/username-check.js`, with a thin React hook on top. That way it can be unit-tested with Node's `node:test` and fake timers, without a DOM.
 - Copy is sentence case.
+- Loading states: `CampLoader` for app-level and whole-page waits, `Skeleton` for content with a known shape, `Spinner` for small inline waits, and busy labels in buttons (§12.6). The boot splash in `index.html` is a static copy of the page loader, so change the two together.
 
 ---
 
@@ -1097,6 +1159,11 @@ Each item below was checked against the code. They are the obvious candidates fo
 29. Usernames have **no character allow-list**: spaces, punctuation, emoji and any non-uppercase character pass registration. The availability check deliberately mirrors this (§7.6). An allow-list such as `^[a-z0-9._-]+$` (the OAuth generator's set) would have to be added to both rule files and the registration validator together.
 30. OAuth-generated usernames can be longer than registration's 20-character maximum (24-character base plus 4 digits or 8 hex characters), so the length rule isn't universal. The availability check would call such a name invalid.
 31. `connectDB()` ignores the database named in the connection string and always uses `projectmanagementDB`. Pointing `MONGO_URI` at `TESTING_DATABASE_URL` would therefore use `projectmanagementDB` on the testing cluster, not the `projectmanagement` database the URL names (§18.2).
+
+**Loading states** (2026-11-14)
+
+32. The boot splash in `index.html` duplicates the page loader's markup, because a static page can't render React. Nothing keeps the two in step automatically: a one-off check found them identical (§18.3), but a future change to `camp-loader.jsx` must be copied by hand.
+33. At the `sm` size (32 px), the check (0.64 px) and the task bars come out thinner than a pixel. Use `md` (48 px) or larger wherever the details should read; all current uses are 48 px or more.
 
 ---
 
@@ -1162,6 +1229,30 @@ Ideas that need new dependencies (marked "new dependency") or new tools must be 
 ### 18.3 Verification log
 
 Newest first.
+
+#### 2026-11-14: CAMP loader (uncommitted, on top of `e5651ff`)
+
+- **How it ran.** One temporary `node:test` file in the Claude session's scratchpad, with no database and nothing installed. It loaded the real component through the frontend's own Vite and rendered it with React's server renderer, then checked the production build's CSS and HTML. Any `console.error` or `console.warn` during rendering counted as a failure; none occurred.
+- **Result: 18 of 18 tests passed.**
+
+| Area | Checked |
+| --- | --- |
+| Markup and accessibility (5) | one `role="status"` region; the SVG is `aria-hidden` and `focusable="false"`, with no title; the screen-reader label versus visible `text`; size presets give the right classes and `width`/`height`; pixel sizes; `className` merging; page-variant centring and caption placement |
+| SVG ids (1) | three loaders in one tree get three distinct, URL-safe gradient ids, each C uses its own, and none collides with the boot splash's |
+| Static state (1) | nothing is hidden in the markup itself (no dash or `opacity="0"` attributes), so with animations off the full mark shows |
+| Boot hand-off (3) | a splash 4500 ms into its loop makes the page loader start at −1500 ms; with no splash, no running animation (reduced motion), no time or no `getAnimations` it starts fresh; inline loaders never take over; `index.html`'s splash is the page variant's exact markup |
+| Built CSS (6) | one shared 3 s infinite timeline plus the phase variable; keyframes touch only `opacity`, `transform` and `stroke-dasharray`/`stroke-dashoffset`, with no `will-change`; loop continuity: every part completes before the 84 % fade, resets only at opacity 0, and has no extra keyframe splitting its easing; the C → columns → check order with the 150 ms stagger; the reduced-motion rule covers every animated class; every utility class the splash and component use is generated |
+| Build output and runtime (2) | `dist/index.html` has the stylesheet in `<head>` (the splash is styled at first paint), a deferred module script, and the splash inside `#root`; the component has no effects, timers or state updates |
+
+- **Also run:** ESLint across the frontend gave 0 errors and 15 warnings, the same pre-existing `react-refresh/only-export-components` warnings as before the change, none from the loader. `npm run build --prefix frontend` succeeds; the existing 500 kB chunk warning remains.
+- **There is no existing test suite to run** (§18.1).
+- **NOT EXECUTED (not possible in this environment):**
+  - watching the animation in a real browser: its smoothness, the splash hand-off and how it looks at each size;
+  - toggling reduced motion in a real OS or browser;
+  - cross-browser rendering;
+  - frame-timing profiling.
+  Smoothness therefore rests on the checked guarantees above (CSS only, layout-free properties, one timeline, an invisible reset), not on observation.
+- **The test file was deleted after the run.**
 
 #### 2026-11-14: username availability (commits `f16a22b` to `e5651ff`)
 

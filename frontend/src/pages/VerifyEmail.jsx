@@ -4,7 +4,7 @@ import { CircleAlert, MailCheck } from "lucide-react";
 import { api, errMsg } from "../api";
 import { useAuth } from "../auth.jsx";
 import { AuthLink, AuthShell } from "@/components/auth-shell";
-import { Spinner } from "@/components/ui/spinner";
+import { CampLoader } from "@/components/camp-loader";
 import { ResendVerification } from "@/components/resend-verification";
 
 export default function VerifyEmail() {
@@ -33,7 +33,8 @@ export default function VerifyEmail() {
     return (
       <AuthShell title="Verifying your email">
         <div className="flex justify-center py-4">
-          <Spinner label="Verifying your email" className="[&_svg]:size-6" />
+          {/* the title already says it, so the label is for screen readers only */}
+          <CampLoader size="md" label="Verifying your email" />
         </div>
       </AuthShell>
     );
