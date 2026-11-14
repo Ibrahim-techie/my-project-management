@@ -13,7 +13,7 @@ import Calendar from "./pages/Calendar.jsx";
 import Account from "./pages/Account.jsx";
 import AcceptInvite from "./pages/AcceptInvite.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
-import Notfound from "./components/ui/Notfound.jsx";
+import NotFound from "./pages/NotFound.jsx";
 
 export default function App() {
   return (
@@ -45,7 +45,7 @@ export default function App() {
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/account" element={<Account />} />
       </Route>
-      <Route path="*" element={<Notfound />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

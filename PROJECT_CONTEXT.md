@@ -2,7 +2,7 @@
 
 > **Purpose of this document:** a complete, self-contained description of the existing CAMP codebase (architecture, data model, every API endpoint, real-time events, emails, frontend structure, conventions and known gaps) so an AI assistant or a new developer can understand the system and propose new features or improvements that fit it.
 >
-> - **Last updated:** 2026-11-15. **Code baseline:** commit `e5651ff` (`feat(register): live username availability on sign-up`), the latest commit that changes code under `src/` or `frontend/`, **plus uncommitted working-tree changes**: the CAMP loader (§12.6) and the sign-in / sign-up form validation (§12.4).
+> - **Last updated:** 2026-11-15. **Code baseline:** commit `be6c7b0` (`feat:React-Hook-Form and Zod for Validation`), the latest commit that changes code under `src/` or `frontend/`, **plus uncommitted working-tree changes**: the 404 page (§12.7).
 > - Source of truth: everything here was read from the code. The repo also has an older `PRD.md` (gitignored) whose route names are **outdated** (`/projects`, `/tasks`, `/t/:taskId`). Use the routes in this document.
 > - Language: JavaScript (ES modules) end to end. No TypeScript.
 > - **Living document:** update the relevant section (not a new appendix) after every meaningful change: features or modules, endpoints or responses, models, indexes or relationships, auth, authorization or security, architecture decisions, env vars or deployment, important fixes and known limitations, and testing. Remove obsolete statements, verify against the code and the git diff, and bump the date and commit above. Only reference commits that already exist: name the commit that contains the documented code, never a hash that hasn't been created yet. This file is tracked in git.
@@ -12,8 +12,9 @@
 > - 2026-11-14: last-admin protection and the per-project member lock, as committed in `896d52c` (§6.8, §7.5, §8.2); testing rules and verification log (new §18); the `.env.local` testing config (§13). The temporary test runner was deleted after verification.
 > - 2026-11-14: live username availability on sign-up: `GET /auth/check-username` with suggestions and a rate limit, field-specific registration 409s including the E11000 race (§7.6, §8.1, §12.4, §16, §18). Committed as `f16a22b` to `e5651ff`.
 > - 2026-11-14: the auth pages' hero artwork is now `camp-hero.svg` (`d25698d`), and `*.pid` lock files are ignored (`1a8d425`).
-> - 2026-11-15: Login and Register moved to React Hook Form with Zod schemas (`lib/auth-forms.js`): field-level errors, API errors mapped to fields, a confirm-password field (§2, §12.4, §18.3). Uncommitted.
-> - 2026-11-14: the CAMP loader: the animated `CampLoader` component, a boot splash in `index.html`, and use in `RequireAuth` and `VerifyEmail` (§12.6, §18.3). Uncommitted, on top of `e5651ff`.
+> - 2026-11-14: the CAMP loader: the animated `CampLoader` component, a boot splash in `index.html`, and use in `RequireAuth` and `VerifyEmail` (§12.6, §18.3). Committed as `593075f`.
+> - 2026-11-15: Login and Register moved to React Hook Form with Zod schemas (`lib/auth-forms.js`): field-level errors, API errors mapped to fields, a confirm-password field (§2, §12.4, §18.3). Committed as `be6c7b0`.
+> - 2026-11-15: an animated 404 page, `pages/NotFound.jsx`, replaces `components/ui/Notfound.jsx` on the catch-all route (§3, §12.2, §12.4, §12.7, §18.3). Uncommitted, on top of `be6c7b0`.
 
 ---
 
@@ -194,7 +195,7 @@ Monorepo-style: the Express API lives at the root, the React app in `frontend/`.
         ├── api.js                  # axios instance, 401 → refresh → retry interceptor, unwrap(), errMsg(), ROLES, STATUSES
         ├── auth.jsx                # AuthProvider/useAuth, RequireAuth, useOAuthProviders, oauthStartUrl
         ├── socket.jsx              # SocketProvider/useSocket, useProjectEvents(projectId, handlers)
-        ├── index.css               # Tailwind v4 @theme tokens, light/dark CSS variables, utilities (surface-card, section-label…), the CAMP loader animation
+        ├── index.css               # Tailwind v4 @theme tokens, light/dark CSS variables, utilities (surface-card, section-label…), the CAMP loader and 404 page animations
         ├── lib/
         │   ├── format.js           # labels, displayName, initials, dates (UTC day handling), dueInfo, taskHref, assignee helpers
         │   ├── use-tasks.js        # useMyTasks / useAllTasks: fan out one request per project
@@ -211,6 +212,7 @@ Monorepo-style: the Express API lives at the root, the React app in `frontend/`.
         │   ├── Projects.jsx        # project grid (also exports ProjectDialog for create/edit)
         │   ├── ProjectDetail.jsx   # header + tabs: Board / Notes / Members
         │   ├── MyTasks.jsx, Calendar.jsx, Account.jsx
+        │   ├── NotFound.jsx        # "*" catch-all: the animated 404 page (§12.7)
         └── components/
             ├── Layout.jsx          # app shell: sidebar, top bar, phone drawer; loads projects; Outlet context
             ├── TaskBoard.jsx       # Kanban columns, drag-and-drop, "Move to" menu, filters
@@ -228,7 +230,7 @@ Monorepo-style: the Express API lives at the root, the React app in `frontend/`.
             └── ui/                 # design-system primitives: alert, avatar, avatar-group, button, checkbox, chip,
                                     # confirm-dialog, dialog, drawer, dropdown-menu, field, icon-button, input, kbd,
                                     # progress, segmented, select, separator, skeleton, spinner, tabs, textarea,
-                                    # toast, tooltip, Notfound
+                                    # toast, tooltip
 ```
 
 There are no automated tests, no CI workflow and no OpenAPI spec in the repo (see §18).
@@ -916,7 +918,7 @@ StrictMode
 | `/my-tasks` | MyTasks | same |
 | `/calendar` | Calendar | same |
 | `/account` | Account (change password only) | same |
-| `*` | Notfound | public |
+| `*` | NotFound (the 404 page, §12.7) | public |
 
 `RequireAuth` shows the full-page CAMP loader while loading (§12.6) and redirects to `/login` with `state.from` when signed out.
 
@@ -945,6 +947,7 @@ StrictMode
 | `Calendar` | Month grid, project filter, everyone/mine, selected-day list, next 7 days, overdue | via `useAllTasks` |
 | `AcceptInvite` | Invite details, accept/decline, wrong-account / expired / revoked states | `GET /invites/:token`, `POST /invites/:token/accept\|decline` |
 | `Account` | Change password (signs you out) | `POST /auth/change-password` |
+| `NotFound` | The 404 page for any unmatched URL: a home link that depends on sign-in state, plus Go back (§12.7) | none |
 | Auth pages | Login / register / forgot / reset / verify / resend | the `/auth/*` endpoints |
 | `Login` / `Register` forms | React Hook Form + Zod (`lib/auth-forms.js`). Errors sit below each field (`Field` sets `aria-invalid`/`aria-describedby`); on submit, focus moves to the first invalid field. **Login:** "Email or username" is required, must be a valid email when it contains `@`, and is lowercased otherwise; the password only needs to be present. Unknown account and wrong password both show "Incorrect email, username or password." A 403 offers a new verification link, and the OAuth-only message is shown as the server sends it. **Register:** the username follows `username-rules.js`; the email is required and must be valid; the password needs at least 6 characters after trimming (the API's rule); confirm password must match. A 422 maps each field's message to that field; 409 `username_taken` / `email_taken` go to the username / email field. Anything else becomes a form-level message; network and 5xx errors get fixed wording, never server internals. | `POST /auth/login`, `POST /auth/register` |
 | `Register` + `UsernameField` | The username field checks availability as you type: "Checking availability…", available (success colour), or taken (error) with clickable suggestions. Local validation and network errors have their own states. Submit is blocked only while the name is known to be taken or invalid; a 409 `username_taken` on submit says so and re-checks (§7.6). | `GET /auth/check-username`, `POST /auth/register` |
@@ -1015,6 +1018,21 @@ StrictMode
 - `RequireAuth` (`auth.jsx`): `<CampLoader variant="page" text="Loading your workspace" />`.
 - The `VerifyEmail` loading state: `<CampLoader size="md" label="Verifying your email" />`. The page title already says it, so the label is for screen readers only.
 - Everything else in the table above was kept on purpose.
+
+### 12.7 The 404 page
+
+`pages/NotFound.jsx` renders for every URL no route matches (`<Route path="*">` in `App.jsx`, outside `RequireAuth`, so it works signed in or out). Vercel's SPA rewrite serves `index.html` for unknown paths, so deep links reach it too. A project or task the API can't find is a different case: those pages show their own errors.
+
+- **Content:** an illustration of a person with a magnifying glass, looking for a task card that drifted off a board. Below it, HTML text: the `h1` "This page wandered off" (screen readers hear "Error 404: " first) and "We couldn't find the task or board you were looking for."
+- **Actions:** the main link is "Back to dashboard" (`/`) when signed in, "Go to sign in" (`/login`) when signed out, and "Go to home" (`/`) while the session is still loading. "Go back" (`navigate(-1)`) appears only when there's an in-app entry to return to (`location.key !== "default"`), so it never leaves CAMP.
+- **Look:** a fixed navy radial gradient. `<main>` carries `dark`, so the shared `Button` takes its dark-theme colours whatever theme the user picked. One centred column at `min-h-dvh`; the SVG scales with its container (at most 800 px wide), and the text is HTML rather than SVG, so it stays readable on phones.
+- **Animation** (CSS only; `index.css`: `.not-found__*` in `@layer components`, `@keyframes not-found-*`):
+  - the board floats (6 s), the card bobs and tilts (4 s), the arm with the magnifying glass sweeps around the shoulder (5 s), the dashed trail marches (0.8 s, one dash period), two question marks rise in turn (3.5 s), two dots drift, and a glow pulses behind the scene (8 s);
+  - each moving part is an inner `<g>` inside an outer `<g>` that holds its position, because a CSS transform replaces an SVG `transform` attribute on the same element. The card, question marks and dots turn and scale about their own centre (`transform-box: fill-box`); the arm pivots on its group's origin, the shoulder;
+  - soft shadows are radial gradients rather than SVG filters, which would re-rasterise every frame. Only `transform`, `opacity` and `stroke-dashoffset` change, and the glow is an HTML element the compositor can animate;
+  - with `prefers-reduced-motion: reduce`, everything stops at its resting pose, with the card and question marks visible.
+- **Accessibility:** the SVG and the glow are `aria-hidden` (the SVG is also `focusable="false"`); one `main` and one `h1`; the actions are a real link and a real button, with focus rings offset against the navy background.
+- **Not added:** the page doesn't set `document.title`, as CAMP has no title convention yet.
 
 ---
 
@@ -1234,13 +1252,19 @@ Ideas that need new dependencies (marked "new dependency") or new tools must be 
 
 Newest first.
 
-#### 2026-11-15: sign-in and sign-up validation (uncommitted)
+#### 2026-11-15: 404 page (uncommitted, on top of `be6c7b0`)
+
+- **Result: 6 of 6 temporary `node:test` checks passed.** One file in the Claude session's scratchpad, deleted afterwards; no database, nothing installed. Covered: the main link for each auth state (signed in, signed out, loading); Go back only with an in-app entry; the accessibility markup; no `transform` attribute on an animated element, no SVG filters, unique gradient ids per render; `App.jsx` route resolution for protected, public, unknown and nested unknown URLs; the production CSS.
+- **Lint and build:** ESLint gave 0 errors and the same 15 pre-existing warnings; the production build passes.
+- **NOT EXECUTED:** a real browser. The animation, the responsive layout and the reduced-motion behaviour were not seen rendered, as no browser was available in the session.
+
+#### 2026-11-15: sign-in and sign-up validation (committed in `be6c7b0`)
 
 - **Result: 6 of 6 temporary `node:test` checks passed.** They covered the Zod schemas (messages, normalization, one message per field, the confirm mismatch reported alongside other errors), the real `zodResolver` with zod 4, the 422/409 field mapping, and login failure messages (one generic message for unknown account and wrong password). Nothing was installed beyond the three requested packages, and the test file was deleted afterwards.
 - **Lint and build:** ESLint gave 0 errors and the same 15 pre-existing warnings; the production build passes.
 - **NOT EXECUTED:** the forms in a real browser (focus order, screen readers, password toggles). There is no component test setup.
 
-#### 2026-11-14: CAMP loader (uncommitted, on top of `e5651ff`)
+#### 2026-11-14: CAMP loader (committed in `593075f`)
 
 - **How it ran.** One temporary `node:test` file in the Claude session's scratchpad, with no database and nothing installed. It loaded the real component through the frontend's own Vite and rendered it with React's server renderer, then checked the production build's CSS and HTML. Any `console.error` or `console.warn` during rendering counted as a failure; none occurred.
 - **Result: 18 of 18 tests passed.**

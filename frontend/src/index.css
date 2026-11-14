@@ -429,3 +429,132 @@
     opacity: 0;
   }
 }
+
+/*
+ * The 404 page (pages/NotFound.jsx), after the reference illustration.
+ *
+ * - Every moving part is an inner <g> inside an outer <g> that holds its
+ *   position: a CSS transform would replace an SVG transform attribute on
+ *   the same element.
+ * - Rotations and scales use the part's own box (transform-box: fill-box);
+ *   the arm keeps its group origin, the shoulder.
+ * - Only transform, opacity and stroke-dashoffset change. The big glow is an
+ *   HTML element, so the compositor animates it without repainting.
+ * - With reduced motion, everything stops at its resting pose. The question
+ *   marks and the card stay visible, as in the first frame of each loop.
+ */
+@layer components {
+  .not-found__board {
+    animation: not-found-float 6s ease-in-out infinite;
+  }
+  .not-found__card {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: rotate(-4deg);
+    animation: not-found-card 4s ease-in-out infinite;
+  }
+  .not-found__arm {
+    transform-origin: 0 0;
+    animation: not-found-search 5s ease-in-out infinite;
+  }
+  .not-found__trail {
+    animation: not-found-trail 0.8s linear infinite;
+  }
+  .not-found__question {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: not-found-question 3.5s ease-in infinite;
+  }
+  .not-found__question--2 {
+    animation-delay: -1.75s;
+  }
+  .not-found__dot {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .not-found__dot--1 {
+    animation: not-found-float 6s ease-in-out -2s infinite;
+  }
+  .not-found__dot--2 {
+    animation: not-found-card 4s ease-in-out -1s infinite;
+  }
+  .not-found__pulse {
+    opacity: 0.1;
+    animation: not-found-pulse 8s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .not-found__board,
+    .not-found__card,
+    .not-found__arm,
+    .not-found__trail,
+    .not-found__question,
+    .not-found__dot,
+    .not-found__pulse {
+      animation: none;
+    }
+  }
+}
+
+@keyframes not-found-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes not-found-card {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-15px) rotate(-1deg);
+  }
+}
+@keyframes not-found-search {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-18deg);
+  }
+}
+/* One dash period (6 + 10), so the march loops without a jump */
+@keyframes not-found-trail {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+@keyframes not-found-question {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(8px, -20px) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(16px, -45px) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(20px, -60px) scale(1.15);
+  }
+}
+@keyframes not-found-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.15;
+  }
+}
