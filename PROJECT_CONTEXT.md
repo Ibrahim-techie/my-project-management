@@ -2,7 +2,7 @@
 
 > **Purpose of this document:** a complete, self-contained description of the existing CAMP codebase (architecture, data model, every API endpoint, real-time events, emails, frontend structure, conventions and known gaps) so an AI assistant or a new developer can understand the system and propose new features or improvements that fit it.
 >
-> - **Last updated:** 2026-11-14. **Code baseline:** commit `e5651ff` (`feat(register): live username availability on sign-up`), the latest commit that changes code under `src/` or `frontend/`, **plus uncommitted working-tree changes**: the CAMP loader (§12.6).
+> - **Last updated:** 2026-11-15. **Code baseline:** commit `e5651ff` (`feat(register): live username availability on sign-up`), the latest commit that changes code under `src/` or `frontend/`, **plus uncommitted working-tree changes**: the CAMP loader (§12.6) and the sign-in / sign-up form validation (§12.4).
 > - Source of truth: everything here was read from the code. The repo also has an older `PRD.md` (gitignored) whose route names are **outdated** (`/projects`, `/tasks`, `/t/:taskId`). Use the routes in this document.
 > - Language: JavaScript (ES modules) end to end. No TypeScript.
 > - **Living document:** update the relevant section (not a new appendix) after every meaningful change: features or modules, endpoints or responses, models, indexes or relationships, auth, authorization or security, architecture decisions, env vars or deployment, important fixes and known limitations, and testing. Remove obsolete statements, verify against the code and the git diff, and bump the date and commit above. Only reference commits that already exist: name the commit that contains the documented code, never a hash that hasn't been created yet. This file is tracked in git.
@@ -12,6 +12,7 @@
 > - 2026-11-14: last-admin protection and the per-project member lock, as committed in `896d52c` (§6.8, §7.5, §8.2); testing rules and verification log (new §18); the `.env.local` testing config (§13). The temporary test runner was deleted after verification.
 > - 2026-11-14: live username availability on sign-up: `GET /auth/check-username` with suggestions and a rate limit, field-specific registration 409s including the E11000 race (§7.6, §8.1, §12.4, §16, §18). Committed as `f16a22b` to `e5651ff`.
 > - 2026-11-14: the auth pages' hero artwork is now `camp-hero.svg` (`d25698d`), and `*.pid` lock files are ignored (`1a8d425`).
+> - 2026-11-15: Login and Register moved to React Hook Form with Zod schemas (`lib/auth-forms.js`): field-level errors, API errors mapped to fields, a confirm-password field (§2, §12.4, §18.3). Uncommitted.
 > - 2026-11-14: the CAMP loader: the animated `CampLoader` component, a boot splash in `index.html`, and use in `RequireAuth` and `VerifyEmail` (§12.6, §18.3). Uncommitted, on top of `e5651ff`.
 
 ---
@@ -81,6 +82,7 @@ There is no global/system admin: all permissions are per project.
 | Framework | React `^19.1`, Vite `^6.3`, `@vitejs/plugin-react` |
 | Routing | `react-router-dom` `^7.18` (`BrowserRouter`, `<Routes>`, nested layout with `<Outlet>`) |
 | HTTP | `axios` `^1.21` with `withCredentials: true` |
+| Forms | `react-hook-form` `^7.92`, `zod` `^4.6`, `@hookform/resolvers` `^7.0` (Login and Register) |
 | Real-time | `socket.io-client` `^4.8.4` |
 | Styling | Tailwind CSS `^4.3` (CSS-first config through `@tailwindcss/vite`), `clsx` + `tailwind-merge` (`cn()`), `class-variance-authority` |
 | UI primitives | Radix UI (avatar, checkbox, dialog, dropdown-menu, progress, separator, slot, tabs, tooltip); shadcn-style setup (`components.json`, style `new-york`, registry `@chaiui`) |
@@ -198,6 +200,7 @@ Monorepo-style: the Express API lives at the root, the React app in `frontend/`.
         │   ├── use-tasks.js        # useMyTasks / useAllTasks: fan out one request per project
         │   ├── use-hotkey.js       # single-key shortcuts (ignored while typing or when a dialog is open)
         │   ├── username-rules.js   # the API's username rules, mirrored for instant feedback
+        │   ├── auth-forms.js       # Zod schemas for sign-in/sign-up + API-error → form-error mapping
         │   ├── username-check.js   # framework-free debounced, race-safe availability checker (§7.6)
         │   ├── use-username-availability.js # hook wrapping the checker with GET /auth/check-username
         │   └── utils.js            # cn()
@@ -943,6 +946,7 @@ StrictMode
 | `AcceptInvite` | Invite details, accept/decline, wrong-account / expired / revoked states | `GET /invites/:token`, `POST /invites/:token/accept\|decline` |
 | `Account` | Change password (signs you out) | `POST /auth/change-password` |
 | Auth pages | Login / register / forgot / reset / verify / resend | the `/auth/*` endpoints |
+| `Login` / `Register` forms | React Hook Form + Zod (`lib/auth-forms.js`). Errors sit below each field (`Field` sets `aria-invalid`/`aria-describedby`); on submit, focus moves to the first invalid field. **Login:** "Email or username" is required, must be a valid email when it contains `@`, and is lowercased otherwise; the password only needs to be present. Unknown account and wrong password both show "Incorrect email, username or password." A 403 offers a new verification link, and the OAuth-only message is shown as the server sends it. **Register:** the username follows `username-rules.js`; the email is required and must be valid; the password needs at least 6 characters after trimming (the API's rule); confirm password must match. A 422 maps each field's message to that field; 409 `username_taken` / `email_taken` go to the username / email field. Anything else becomes a form-level message; network and 5xx errors get fixed wording, never server internals. | `POST /auth/login`, `POST /auth/register` |
 | `Register` + `UsernameField` | The username field checks availability as you type: "Checking availability…", available (success colour), or taken (error) with clickable suggestions. Local validation and network errors have their own states. Submit is blocked only while the name is known to be taken or invalid; a 409 `username_taken` on submit says so and re-checks (§7.6). | `GET /auth/check-username`, `POST /auth/register` |
 
 ### 12.5 UI kit and design system
@@ -1229,6 +1233,12 @@ Ideas that need new dependencies (marked "new dependency") or new tools must be 
 ### 18.3 Verification log
 
 Newest first.
+
+#### 2026-11-15: sign-in and sign-up validation (uncommitted)
+
+- **Result: 6 of 6 temporary `node:test` checks passed.** They covered the Zod schemas (messages, normalization, one message per field, the confirm mismatch reported alongside other errors), the real `zodResolver` with zod 4, the 422/409 field mapping, and login failure messages (one generic message for unknown account and wrong password). Nothing was installed beyond the three requested packages, and the test file was deleted afterwards.
+- **Lint and build:** ESLint gave 0 errors and the same 15 pre-existing warnings; the production build passes.
+- **NOT EXECUTED:** the forms in a real browser (focus order, screen readers, password toggles). There is no component test setup.
 
 #### 2026-11-14: CAMP loader (uncommitted, on top of `e5651ff`)
 

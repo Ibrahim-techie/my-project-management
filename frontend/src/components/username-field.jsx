@@ -21,10 +21,11 @@ function StatusLine({ icon: Icon, spin = false, className, children }) {
  * when the name is taken. It lowercases as you type, which is what
  * registration accepts, and never blocks typing while a check runs.
  */
-export function UsernameField({ value, onChange, availability, onPick, inputRef }) {
+export function UsernameField({ value, onChange, onBlur, name, availability, onPick, inputRef, error: formError }) {
   const { status, code, message, suggestions } = availability;
   const stillTyping = status === "invalid" && code === "too_short";
-  const isError = status === "taken" || (status === "invalid" && !stillTyping);
+  // The form's own error (a failed submit, a 409) wins: one message per field
+  const isError = Boolean(formError) || status === "taken" || (status === "invalid" && !stillTyping);
 
   let hint = HINT;
   if (stillTyping) hint = message;
@@ -55,11 +56,19 @@ export function UsernameField({ value, onChange, availability, onPick, inputRef 
     );
   }
 
-  const error = !isError ? undefined : status === "taken" ? <StatusLine icon={CircleX}>{message}</StatusLine> : message;
+  const error = formError
+    ? formError
+    : !isError
+      ? undefined
+      : status === "taken"
+        ? <StatusLine icon={CircleX}>{message}</StatusLine>
+        : message;
 
-  // Results are announced; "checking" isn't, it would chatter at every pause
-  const announcement =
-    status === "taken"
+  // Results are announced; "checking" isn't, it would chatter at every pause. A
+  // form error isn't: submitting moves focus to the field, which reads it out.
+  const announcement = formError
+    ? ""
+    : status === "taken"
       ? `${message}.${suggestions.length ? ` Suggestions: ${suggestions.join(", ")}.` : ""}`
       : status === "available" || status === "error" || isError
         ? message
@@ -71,8 +80,10 @@ export function UsernameField({ value, onChange, availability, onPick, inputRef 
       <Field label="Username" hint={isError ? undefined : hint} error={error}>
         <TextInput
           ref={inputRef}
+          name={name}
           value={value}
           onChange={(e) => onChange(e.target.value.toLowerCase())}
+          onBlur={onBlur}
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"

@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { oauthStartUrl, useAuth, useOAuthProviders } from "../auth.jsx";
-import { errMsg } from "../api";
 import {
   AuthLink,
   AuthShell,
@@ -12,9 +12,9 @@ import {
   SubmitButton,
   TextInput,
   oauthErrorMessage,
-  useAuthSubmit,
 } from "@/components/auth-shell";
 import { ResendVerification } from "@/components/resend-verification";
+import { loginFailure, loginSchema } from "@/lib/auth-forms";
 
 export default function Login() {
   const { user, login } = useAuth();
@@ -24,15 +24,14 @@ export default function Login() {
   const providers = useOAuthProviders();
   // set when Google or GitHub sign-in came back to this page with a problem
   const oauthError = oauthErrorMessage(params.get("oauth_error"), params.get("provider"));
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const { busy, error, run } = useAuthSubmit(async () => {
-    try {
-      await login(identifier.trim(), password);
-    } catch (e) {
-      return errMsg(e);
-    }
-  });
+  const {
+    register,
+    handleSubmit,
+    setError,
+    clearErrors,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(loginSchema), defaultValues: { identifier: "", password: "" } });
 
   // Signing in sets `user` before submit resolves, so this redirect is what
   // actually runs: send people back to the page that asked them to sign in
@@ -40,11 +39,20 @@ export default function Login() {
   const returnTo = from ? `${from.pathname}${from.search || ""}` : "/";
   if (user) return <Navigate to={returnTo} replace />;
 
-  const submit = async (e) => {
-    e.preventDefault();
+  const submit = handleSubmit(async ({ identifier, password }) => {
     if (params.has("oauth_error")) setParams({}, { replace: true });
-    if (await run()) navigate(returnTo, { replace: true });
-  };
+    try {
+      await login(identifier, password);
+      navigate(returnTo, { replace: true });
+    } catch (e) {
+      const { type = "server", message } = loginFailure(e);
+      setError("root.server", { type, message });
+    }
+  });
+
+  // A failed attempt's message goes once the user changes what they typed
+  const clearFailure = errors.root ? { onChange: () => clearErrors("root") } : undefined;
+  const typed = getValues("identifier").trim();
 
   return (
     <AuthShell
@@ -62,28 +70,21 @@ export default function Login() {
           onSelect={(provider) => window.location.assign(oauthStartUrl(provider, returnTo))}
         />
         <form onSubmit={submit} className="space-y-4" noValidate>
-          <FormError message={error || oauthError} />
-          {/verify your email/i.test(error || "") && (
-            <ResendVerification email={identifier.includes("@") ? identifier.trim() : ""} />
+          <FormError message={errors.root?.server?.message || oauthError} />
+          {errors.root?.server?.type === "unverified" && (
+            <ResendVerification email={typed.includes("@") ? typed : ""} />
           )}
-          <Field label="Email or username">
-            <TextInput
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              autoComplete="username"
-              required
-              autoFocus
-            />
+          <Field label="Email or username" error={errors.identifier?.message}>
+            <TextInput {...register("identifier", clearFailure)} autoComplete="username" autoFocus />
           </Field>
-          <Field label="Password" aside={<AuthLink to="/forgot-password" className="text-xs">Forgot password?</AuthLink>}>
-            <PasswordInput
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
+          <Field
+            label="Password"
+            error={errors.password?.message}
+            aside={<AuthLink to="/forgot-password" className="text-xs">Forgot password?</AuthLink>}
+          >
+            <PasswordInput {...register("password", clearFailure)} autoComplete="current-password" />
           </Field>
-          <SubmitButton busy={busy} busyLabel="Signing in">
+          <SubmitButton busy={isSubmitting} busyLabel="Signing in">
             Sign in to CAMP
           </SubmitButton>
         </form>

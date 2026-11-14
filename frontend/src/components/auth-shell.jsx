@@ -137,6 +137,7 @@ export function PasswordInput(props) {
 export function SubmitButton({
   busy,
   busyLabel,
+  disabled = false,
   children
 }) {
   return (
@@ -146,7 +147,7 @@ export function SubmitButton({
       size="lg"
       iconRight={busy ? null : <ArrowRight className="size-4" />}
       className="h-11 w-full"
-      disabled={busy}
+      disabled={busy || disabled}
       aria-busy={busy || undefined}>
       {busy ? busyLabel : children}
     </Button>

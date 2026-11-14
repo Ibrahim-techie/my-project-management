@@ -1,10 +1,12 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { MailCheck } from "lucide-react";
+import { useController, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { ResendVerification } from "@/components/resend-verification";
 import { UsernameField } from "@/components/username-field";
-import { USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from "@/lib/username-rules";
+import { apiErrorMessage, apiFieldErrors, registerSchema } from "@/lib/auth-forms";
 import { useUsernameAvailability } from "@/lib/use-username-availability";
-import { api, errMsg } from "../api";
+import { api } from "../api";
 import { oauthStartUrl, useOAuthProviders } from "../auth.jsx";
 import {
   AuthLink,
@@ -15,54 +17,57 @@ import {
   PasswordInput,
   SubmitButton,
   TextInput,
-  useAuthSubmit,
 } from "@/components/auth-shell";
 
+// Fields the API can report errors for; anything else becomes a form-level error
+const API_FIELDS = ["fullName", "userName", "email", "password"];
+const TAKEN = "That username is taken. Pick another one.";
+
 export default function Register() {
-  const [form, setForm] = useState({ fullName: "", userName: "", email: "", password: "" });
   const [sentTo, setSentTo] = useState("");
   const providers = useOAuthProviders();
-  const username = useUsernameAvailability(form.userName);
-  const userNameInput = useRef(null);
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    setFocus,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { fullName: "", userName: "", email: "", password: "", confirmPassword: "" },
+  });
+  // The form owns the username; the availability check only reads it
+  const { field: userNameField } = useController({ name: "userName", control });
+  const username = useUsernameAvailability(userNameField.value);
+  const knownTaken = username.status === "taken";
 
-  const pickUserName = (userName) => {
-    setForm({ ...form, userName });
-    username.checkNow(userName);
-    userNameInput.current?.focus();
+  const pickUserName = (name) => {
+    userNameField.onChange(name);
+    username.checkNow(name);
+    setFocus("userName");
   };
 
-  const { busy, error, run } = useAuthSubmit(async () => {
-    // The field already shows these; don't send a registration bound to fail
-    const blocked =
-      username.status === "taken"
-        ? `“${username.value}” is already taken. Pick another username.`
-        : username.status === "invalid"
-          ? username.code === "rejected"
-            ? username.message
-            : `Username must be between ${USERNAME_MIN_LENGTH} and ${USERNAME_MAX_LENGTH} characters.`
-          : null;
-    if (blocked) {
-      userNameInput.current?.focus();
-      return blocked;
+  const submit = handleSubmit(async ({ confirmPassword: _confirm, ...account }) => {
+    // The API has the final word, but never send a name already known to be taken
+    if (knownTaken && username.value === account.userName) {
+      setError("userName", { type: "taken", message: TAKEN }, { shouldFocus: true });
+      return;
     }
     try {
-      await api.post("/auth/register", form);
+      await api.post("/auth/register", account);
+      setSentTo(account.email);
     } catch (e) {
-      // Someone registered this name after it was checked: say so, and check again for suggestions
-      if (e.response?.status === 409 && e.response.data?.errors?.[0]?.reason === "username_taken") {
-        username.recheck();
-        userNameInput.current?.focus();
-        return "Someone just took that username. Pick another one.";
+      const fields = Object.entries(apiFieldErrors(e)).filter(([name]) => API_FIELDS.includes(name));
+      if (fields.length === 0) {
+        setError("root.server", { type: "server", message: apiErrorMessage(e, "We couldn't create your account. Please try again.") });
+        return;
       }
-      return errMsg(e);
+      fields.forEach(([name, message], i) => setError(name, { type: "server", message }, { shouldFocus: i === 0 }));
+      // Taken while the form was being filled in: check again to offer suggestions
+      if (fields.some(([name]) => name === "userName")) username.recheck();
     }
   });
-
-  const submit = async (e) => {
-    e.preventDefault();
-    if (await run()) setSentTo(form.email);
-  };
 
   if (sentTo) {
     return (
@@ -96,26 +101,34 @@ export default function Register() {
       <div className="space-y-6">
         <OAuthButtons providers={providers} onSelect={(provider) => window.location.assign(oauthStartUrl(provider))} />
         <form onSubmit={submit} className="space-y-4" noValidate>
-          <FormError message={error} />
+          <FormError message={errors.root?.server?.message} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Full name">
-              <TextInput value={form.fullName} onChange={set("fullName")} autoComplete="name" required autoFocus />
+            <Field label="Full name" error={errors.fullName?.message}>
+              <TextInput {...register("fullName")} autoComplete="name" autoFocus />
             </Field>
             <UsernameField
-              value={form.userName}
-              onChange={(userName) => setForm({ ...form, userName })}
+              name={userNameField.name}
+              value={userNameField.value}
+              onChange={userNameField.onChange}
+              onBlur={userNameField.onBlur}
+              inputRef={userNameField.ref}
+              error={errors.userName?.message}
               availability={username}
               onPick={pickUserName}
-              inputRef={userNameInput}
             />
           </div>
-          <Field label="Email">
-            <TextInput type="email" value={form.email} onChange={set("email")} autoComplete="email" required />
+          <Field label="Email" error={errors.email?.message}>
+            <TextInput type="email" {...register("email")} autoComplete="email" />
           </Field>
-          <Field label="Password">
-            <PasswordInput value={form.password} onChange={set("password")} autoComplete="new-password" required />
-          </Field>
-          <SubmitButton busy={busy} busyLabel="Creating account">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Password" hint="At least 6 characters" error={errors.password?.message}>
+              <PasswordInput {...register("password")} autoComplete="new-password" />
+            </Field>
+            <Field label="Confirm password" error={errors.confirmPassword?.message}>
+              <PasswordInput {...register("confirmPassword")} autoComplete="new-password" />
+            </Field>
+          </div>
+          <SubmitButton busy={isSubmitting} disabled={knownTaken} busyLabel="Creating account">
             Create account
           </SubmitButton>
         </form>
