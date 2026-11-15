@@ -1,0 +1,334 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="100%" height="100%" aria-label="CAMP App Feature Showcase" role="img">
+      <title>CAMP App Showcase (3 Views)</title>
+      <desc>A seamless crossfade animation showcasing the CAMP app's Task Board, Dashboard, and Hero Banner.</desc>
+      
+      <defs>
+        <!-- Brand Gradients & Shadows -->
+        <radialGradient id="bg-glow" cx="50%" cy="30%" r="75%">
+          <stop offset="0%" stop-color="#1b3157" />
+          <stop offset="50%" stop-color="#101b35" />
+          <stop offset="100%" stop-color="#0c162d" />
+        </radialGradient>
+        <linearGradient id="cGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+          <stop offset="0%" stop-color="#FFFFFF" />
+          <stop offset="40%" stop-color="#BAE6FD" />
+          <stop offset="70%" stop-color="#0EA5E9" />
+          <stop offset="100%" stop-color="#2563EB" />
+        </linearGradient>
+        <filter id="shadow-lg" x="-10%" y="-10%" width="120%" height="140%">
+          <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#030b1d" flood-opacity="0.6" />
+        </filter>
+        <filter id="shadow-md" x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#030b1d" flood-opacity="0.4" />
+        </filter>
+        <filter id="shadow-float" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="20" stdDeviation="16" flood-color="#05142a" flood-opacity="0.5" />
+        </filter>
+
+        <style>
+          /* Base timelines for a 15-second loop (3 views, 5s each) */
+          .app-shell { animation: shell-fade 15s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; transform-origin: 600px 350px; }
+          
+          .view-1 { animation: crossfade-1 15s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+          .view-2 { animation: crossfade-2 15s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; opacity: 0; }
+          .view-3 { animation: crossfade-3 15s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; opacity: 0; transform-origin: 600px 350px; }
+          
+          .text-1 { animation: textfade-1 15s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+          .text-2 { animation: textfade-2 15s cubic-bezier(0.4, 0, 0.2, 1) infinite; opacity: 0; }
+          
+          .float-card { animation: float 6s ease-in-out infinite; transform-origin: center; }
+          .pulse-dot { animation: pulse 2s ease-in-out infinite; }
+
+          @keyframes shell-fade {
+            0%, 62% { opacity: 1; transform: scale(1); filter: blur(0px); }
+            66%, 96% { opacity: 0; transform: scale(0.96); filter: blur(6px); }
+            100% { opacity: 1; transform: scale(1); filter: blur(0px); }
+          }
+          
+          @keyframes crossfade-1 {
+            0%, 29% { opacity: 1; filter: blur(0px); }
+            33%, 96% { opacity: 0; filter: blur(4px); }
+            100% { opacity: 1; filter: blur(0px); }
+          }
+          
+          @keyframes crossfade-2 {
+            0%, 29% { opacity: 0; filter: blur(4px); }
+            33%, 62% { opacity: 1; filter: blur(0px); }
+            66%, 100% { opacity: 0; filter: blur(4px); }
+          }
+          
+          @keyframes crossfade-3 {
+            0%, 62% { opacity: 0; transform: scale(1.04); filter: blur(6px); }
+            66%, 96% { opacity: 1; transform: scale(1); filter: blur(0px); }
+            100% { opacity: 0; transform: scale(1.04); filter: blur(6px); }
+          }
+          
+          @keyframes textfade-1 {
+            0%, 29% { opacity: 1; transform: translateY(0); }
+            33%, 96% { opacity: 0; transform: translateY(-8px); }
+            100% { opacity: 1; transform: translateY(0); }
+          }
+          
+          @keyframes textfade-2 {
+            0%, 29% { opacity: 0; transform: translateY(8px); }
+            33%, 62% { opacity: 1; transform: translateY(0); }
+            66%, 96% { opacity: 0; transform: translateY(-8px); }
+            100% { opacity: 0; transform: translateY(8px); }
+          }
+          
+          @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+          }
+          @keyframes pulse {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .app-shell, .view-1, .view-2, .view-3, .text-1, .text-2, .float-card, .pulse-dot { animation: none !important; transform: none !important; filter: none !important; }
+            .view-2, .view-3, .text-2 { display: none; }
+          }
+        </style>
+      </defs>
+
+      <!-- Global Background -->
+      <rect width="100%" height="100%" fill="url(#bg-glow)" />
+
+      <!-- ================= VIEWS 1 & 2: APP SHELL ================= -->
+      <g class="app-shell">
+        <g transform="translate(150, 60)">
+          <!-- App Container -->
+          <rect width="900" height="520" rx="16" fill="#101b35" filter="url(#shadow-lg)" stroke="#1b3157" stroke-width="2" />
+          
+          <!-- Sidebar -->
+          <path d="M 0 16 A 16 16 0 0 1 16 0 L 220 0 L 220 520 L 16 520 A 16 16 0 0 1 0 504 Z" fill="#0c162d" />
+          
+          <!-- CAMP Logo in Sidebar -->
+          <g transform="translate(24, 24) scale(0.22)">
+            <rect width="200" height="200" rx="36" fill="#0A162B" />
+            <path d="M 148 58 A 62 62 0 1 0 148 142" fill="none" stroke="url(#cGrad)" stroke-width="14" stroke-linecap="round" />
+            <rect x="53" y="66" width="22" height="68" rx="6" fill="#3B82F6" />
+            <rect x="85" y="66" width="22" height="68" rx="6" fill="#F59E0B" />
+            <rect x="117" y="66" width="22" height="68" rx="6" fill="#10B981" />
+            <path d="M 122 106 L 126 110 L 135 99" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+          <text x="80" y="55" font-family="system-ui, sans-serif" font-size="22" font-weight="800" fill="#ffffff" letter-spacing="1">CAMP</text>
+
+          <!-- Sidebar Navigation Items -->
+          <rect x="16" y="90" width="188" height="40" rx="8" fill="#3988ff" opacity="0.1" />
+          <path d="M 32 102 h 6 v 6 h -6 z M 42 102 h 12 v 6 h -12 z M 32 112 h 6 v 6 h -6 z M 42 112 h 12 v 6 h -12 z" fill="#3988ff" />
+          <text x="64" y="115" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#3988ff">Task Board</text>
+
+          <path d="M 32 150 h 8 v 12 h -8 z M 44 146 h 8 v 16 h -8 z" fill="#bac7dc" />
+          <text x="64" y="159" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#bac7dc">Dashboard</text>
+
+          <path d="M 32 192 h 16 v 12 h -16 z" fill="#bac7dc" />
+          <text x="64" y="203" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#bac7dc">Projects</text>
+          
+          <!-- Workspace Projects Section -->
+          <text x="24" y="320" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#bac7dc" letter-spacing="1">YOUR PROJECTS</text>
+          <circle cx="32" cy="350" r="4" fill="#55c7b8" />
+          <text x="48" y="354" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#ffffff">Marketing Launch</text>
+          
+          <circle cx="32" cy="386" r="4" fill="#f4ba63" />
+          <text x="48" y="390" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#bac7dc">API V2 Migration</text>
+
+          <!-- Top Bar -->
+          <g transform="translate(220, 0)">
+            <rect x="0" y="0" width="680" height="70" fill="#0f172a" stroke="#1b3157" stroke-width="1" />
+            <text x="30" y="42" font-family="system-ui, sans-serif" font-size="18" font-weight="700" fill="#ffffff">Marketing Launch</text>
+            <rect x="195" y="25" width="46" height="22" rx="11" fill="#3988ff" opacity="0.2" />
+            <text x="205" y="41" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#3988ff">ADMIN</text>
+            
+            <!-- Search / Jump -->
+            <rect x="360" y="18" width="160" height="34" rx="6" fill="#1b3157" opacity="0.5" />
+            <text x="375" y="40" font-family="system-ui, sans-serif" font-size="13" fill="#bac7dc">Search projects...</text>
+            
+            <!-- Avatars -->
+            <circle cx="560" cy="35" r="14" fill="#e0f6f2" />
+            <circle cx="560" cy="35" r="4" fill="#55c7b8" />
+            <circle cx="580" cy="35" r="14" fill="#fff9ef" stroke="#0f172a" stroke-width="2" />
+            <circle cx="580" cy="35" r="4" fill="#f4ba63" />
+            
+            <rect x="630" y="21" width="28" height="28" rx="14" fill="#3988ff" />
+            <text x="644" y="40" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ffffff" text-anchor="middle">+</text>
+          </g>
+
+          <!-- VIEW 1: TASK BOARD CONTENT -->
+          <g class="view-1" transform="translate(220, 70)">
+            <!-- Column 1: To Do -->
+            <g transform="translate(20, 20)">
+              <rect width="200" height="400" rx="12" fill="#1b3157" opacity="0.3" />
+              <circle cx="20" cy="24" r="4" fill="#3988ff" />
+              <text x="34" y="29" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#ffffff">TODO</text>
+              
+              <!-- Task Card 1 -->
+              <rect x="10" y="48" width="180" height="110" rx="8" fill="#0f172a" filter="url(#shadow-md)" stroke="#1b3157" stroke-width="1" />
+              <text x="24" y="74" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ffffff">Draft PRD Doc</text>
+              <text x="24" y="94" font-family="system-ui, sans-serif" font-size="12" fill="#bac7dc">Write specs for V2 API.</text>
+              <rect x="24" y="120" width="46" height="20" rx="4" fill="#e9f1fc" opacity="0.1" />
+              <circle cx="166" cy="130" r="10" fill="#e0f6f2" />
+
+              <!-- Task Card 2 -->
+              <rect x="10" y="170" width="180" height="90" rx="8" fill="#0f172a" filter="url(#shadow-md)" stroke="#1b3157" stroke-width="1" />
+              <text x="24" y="196" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ffffff">Setup MongoDB</text>
+              <rect x="24" y="222" width="70" height="20" rx="4" fill="#f4ba63" opacity="0.15" />
+            </g>
+
+            <!-- Column 2: In Progress -->
+            <g transform="translate(240, 20)">
+              <rect width="200" height="400" rx="12" fill="#1b3157" opacity="0.3" />
+              <circle cx="20" cy="24" r="4" fill="#f4ba63" />
+              <text x="34" y="29" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#ffffff">IN PROGRESS</text>
+              
+              <!-- Floating Dragging Card -->
+              <g class="float-card" transform="translate(6, 120)" filter="url(#shadow-float)">
+                <rect width="188" height="100" rx="8" fill="#101b35" stroke="#3988ff" stroke-width="2" />
+                <text x="16" y="26" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ffffff">React Hook Form</text>
+                <text x="16" y="46" font-family="system-ui, sans-serif" font-size="12" fill="#bac7dc">Add Zod schema validat...</text>
+                <rect x="16" y="66" width="66" height="20" rx="4" fill="#55c7b8" opacity="0.15" />
+              </g>
+            </g>
+
+            <!-- Column 3: Done -->
+            <g transform="translate(460, 20)">
+              <rect width="200" height="400" rx="12" fill="#1b3157" opacity="0.3" />
+              <circle cx="20" cy="24" r="4" fill="#55c7b8" />
+              <text x="34" y="29" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#ffffff">DONE</text>
+              
+              <rect x="10" y="48" width="180" height="70" rx="8" fill="#0f172a" filter="url(#shadow-md)" stroke="#1b3157" stroke-width="1" />
+              <text x="24" y="74" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#bac7dc" text-decoration="line-through">Design System UI</text>
+              <path d="M 158 70 L 162 74 L 170 64" fill="none" stroke="#55c7b8" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+          </g>
+
+          <!-- VIEW 2: DASHBOARD CONTENT -->
+          <g class="view-2" transform="translate(220, 70)">
+            <g transform="translate(20, 20)">
+              <!-- Card: Open Tasks -->
+              <rect x="0" y="0" width="200" height="100" rx="12" fill="#0f172a" filter="url(#shadow-md)" stroke="#1b3157" stroke-width="1" />
+              <circle cx="36" cy="36" r="16" fill="#3988ff" opacity="0.15" />
+              <text x="20" y="76" font-family="system-ui, sans-serif" font-size="28" font-weight="800" fill="#ffffff">12</text>
+              <text x="20" y="92" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#bac7dc">OPEN TASKS</text>
+
+              <!-- Card: Overdue -->
+              <rect x="220" y="0" width="200" height="100" rx="12" fill="#0f172a" filter="url(#shadow-md)" stroke="#1b3157" stroke-width="1" />
+              <circle cx="256" cy="36" r="16" fill="#f4ba63" opacity="0.15" />
+              <text x="240" y="76" font-family="system-ui, sans-serif" font-size="28" font-weight="800" fill="#ffffff">2</text>
+              <text x="240" y="92" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#f4ba63">OVERDUE</text>
+
+              <!-- Card: Completed -->
+              <rect x="440" y="0" width="200" height="100" rx="12" fill="#0f172a" filter="url(#shadow-md)" stroke="#1b3157" stroke-width="1" />
+              <circle cx="476" cy="36" r="16" fill="#55c7b8" opacity="0.15" />
+              <text x="460" y="76" font-family="system-ui, sans-serif" font-size="28" font-weight="800" fill="#ffffff">34</text>
+              <text x="460" y="92" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#bac7dc">COMPLETED</text>
+            </g>
+
+            <!-- Deadline Route Visualization -->
+            <g transform="translate(20, 140)">
+              <text x="0" y="15" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#ffffff">DEADLINE ROUTE</text>
+              <rect x="0" y="30" width="640" height="160" rx="12" fill="#0f172a" filter="url(#shadow-md)" stroke="#1b3157" stroke-width="1" />
+              
+              <!-- Graph Line -->
+              <path d="M 60 110 C 180 110, 220 70, 320 70 C 420 70, 480 140, 580 140" fill="none" stroke="#1b3157" stroke-width="4" stroke-linecap="round" />
+              <path d="M 60 110 C 180 110, 220 70, 320 70" fill="none" stroke="#3988ff" stroke-width="4" stroke-linecap="round" />
+
+              <circle cx="120" cy="110" r="8" fill="#f4ba63" />
+              <circle cx="320" cy="70" r="14" fill="#101b35" stroke="#3988ff" stroke-width="4" />
+              <circle cx="320" cy="70" r="4" fill="#3988ff" class="pulse-dot" />
+              <circle cx="480" cy="140" r="8" fill="#55c7b8" />
+            </g>
+          </g>
+        </g>
+        
+        <!-- App Shell Title Overlays (Fade out during View 3) -->
+        <g font-family="system-ui, sans-serif" text-anchor="middle">
+          <g class="text-1">
+            <text x="600" y="630" font-size="16" font-weight="700" fill="#3988ff" letter-spacing="2">DRAG AND DROP</text>
+            <text x="600" y="665" font-size="36" font-weight="900" fill="#ffffff" letter-spacing="-0.5">Agile Task Boards</text>
+          </g>
+          <g class="text-2">
+            <text x="600" y="630" font-size="16" font-weight="700" fill="#55c7b8" letter-spacing="2">EVERYTHING IN ONE PLACE</text>
+            <text x="600" y="665" font-size="36" font-weight="900" fill="#ffffff" letter-spacing="-0.5">Real-time Dashboards</text>
+          </g>
+        </g>
+      </g>
+
+      <!-- ================= VIEW 3: HERO BANNER ================= -->
+      <g class="view-3">
+        <!-- Blue Angled Chevron (Bottom Left) -->
+        <path d="M -50 450 L 350 680 L -50 800 Z" fill="#2563EB" opacity="0.9" />
+
+        <!-- Left Text Content -->
+        <g transform="translate(100, 260)">
+          <text font-family="system-ui, sans-serif" font-size="96" font-weight="900" fill="#ffffff" letter-spacing="-1">CAMP</text>
+          <text y="70" font-family="system-ui, sans-serif" font-size="42" font-weight="700" fill="#ffffff">Plan clearly.</text>
+          <text y="120" font-family="system-ui, sans-serif" font-size="42" font-weight="700" fill="#ffffff">Move work forward.</text>
+        </g>
+
+        <!-- Right Side: Stylized Hero Board -->
+        <g transform="translate(560, 160)">
+          <!-- Board Background -->
+          <rect width="520" height="380" rx="16" fill="#0c162d" stroke="#1b3157" stroke-width="2" filter="url(#shadow-lg)" opacity="0.9" />
+          
+          <!-- Column 1: Blue -->
+          <g transform="translate(24, 24)">
+            <rect width="144" height="332" rx="8" fill="#1b3157" opacity="0.3" />
+            <rect width="144" height="28" rx="8" fill="#3B82F6" />
+            
+            <rect y="44" width="144" height="64" rx="8" fill="#1b3157" opacity="0.6" />
+            <circle cx="22" cy="76" r="10" fill="#3B82F6" />
+            <rect x="44" y="68" width="70" height="6" rx="3" fill="#3B82F6" opacity="0.6" />
+            <rect x="44" y="80" width="50" height="6" rx="3" fill="#3B82F6" opacity="0.4" />
+            
+            <rect y="120" width="144" height="64" rx="8" fill="#1b3157" opacity="0.6" />
+            <circle cx="22" cy="152" r="10" fill="#3B82F6" />
+            <rect x="44" y="144" width="60" height="6" rx="3" fill="#3B82F6" opacity="0.6" />
+            <rect x="44" y="156" width="80" height="6" rx="3" fill="#3B82F6" opacity="0.4" />
+            
+            <rect y="196" width="144" height="64" rx="8" fill="#1b3157" opacity="0.6" />
+            <circle cx="22" cy="228" r="10" fill="#3B82F6" />
+            <rect x="44" y="220" width="70" height="6" rx="3" fill="#3B82F6" opacity="0.6" />
+            <rect x="44" y="232" width="40" height="6" rx="3" fill="#3B82F6" opacity="0.4" />
+          </g>
+
+          <!-- Column 2: Amber -->
+          <g transform="translate(188, 24)">
+            <rect width="144" height="332" rx="8" fill="#1b3157" opacity="0.3" />
+            <rect width="144" height="28" rx="8" fill="#F59E0B" />
+            
+            <rect y="44" width="144" height="64" rx="8" fill="#1b3157" opacity="0.6" />
+            <circle cx="22" cy="76" r="10" fill="#F59E0B" />
+            <rect x="44" y="68" width="70" height="6" rx="3" fill="#F59E0B" opacity="0.6" />
+            <rect x="44" y="80" width="50" height="6" rx="3" fill="#F59E0B" opacity="0.4" />
+            
+            <rect y="120" width="144" height="64" rx="8" fill="#1b3157" opacity="0.6" />
+            <circle cx="22" cy="152" r="10" fill="#F59E0B" />
+            <rect x="44" y="144" width="60" height="6" rx="3" fill="#F59E0B" opacity="0.6" />
+            <rect x="44" y="156" width="80" height="6" rx="3" fill="#F59E0B" opacity="0.4" />
+          </g>
+
+          <!-- Column 3: Teal -->
+          <g transform="translate(352, 24)">
+            <rect width="144" height="332" rx="8" fill="#1b3157" opacity="0.3" />
+            <rect width="144" height="28" rx="8" fill="#10B981" />
+            
+            <rect y="44" width="144" height="64" rx="8" fill="#1b3157" opacity="0.6" />
+            <circle cx="22" cy="76" r="10" fill="#10B981" />
+            <rect x="44" y="68" width="70" height="6" rx="3" fill="#10B981" opacity="0.6" />
+            <rect x="44" y="80" width="50" height="6" rx="3" fill="#10B981" opacity="0.4" />
+            
+            <rect y="120" width="144" height="64" rx="8" fill="#1b3157" opacity="0.6" />
+            <circle cx="22" cy="152" r="10" fill="#10B981" />
+            <rect x="44" y="144" width="60" height="6" rx="3" fill="#10B981" opacity="0.6" />
+            <rect x="44" y="156" width="80" height="6" rx="3" fill="#10B981" opacity="0.4" />
+          </g>
+          
+          <!-- Overlapping Checkmark Icon -->
+          <g transform="translate(420, 270)" filter="url(#shadow-float)">
+            <circle cx="0" cy="0" r="48" fill="#10B981" />
+            <path d="M -16 2 L -4 14 L 20 -10" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+        </g>
+      </g>
+    </svg>

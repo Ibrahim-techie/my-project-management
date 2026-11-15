@@ -58,7 +58,7 @@ export function AuthShell({
           aria-label="About CAMP"
           className="relative hidden overflow-hidden bg-[#0f172a] lg:flex lg:flex-col lg:justify-end">
           <img
-            src="/brand/camp-hero.svg"
+            src="/brand/camp_auto_fading_ui_preview.svg"
             alt=""
             aria-hidden="true"
             decoding="async"
